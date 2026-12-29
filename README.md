@@ -89,3 +89,26 @@ Lần đầu tiên chạy có thể sẽ hơi lâu. Sau khi hoàn tất, ứng d
 Nếu bạn có ý tưởng gì mới hay muốn đóng góp cho dự án, đừng ngần ngại tạo một "Pull Request" nhé! Mọi sự đóng góp đều được chào đón.
 
 Chúc bạn có những giờ phút vui vẻ với Flutter!
+
+---
+
+## System Architecture & Engineering Trade-offs
+
+```mermaid
+flowchart LR
+    APP["Flutter App (Android / Cross-Platform)"] --> ST["Provider State & Cache (cached_network_image, shared_preferences)"]
+    APP --> AG["AuthGate (Firebase Auth)"]
+    APP --> AC["Firebase App Check"]
+    APP --> FS[("Cloud Firestore (Feed, Chat, Profiles + firestore.rules)")]
+    APP --> SB["Firebase Storage (Avatars & Post Media)"]
+    APP --> FCM["Firebase Cloud Messaging (Push Notifications)"]
+    APP --> NEWS["External News API (http + webview_flutter)"]
+```
+
+### Architecture Decisions & Trade-offs
+
+| Decision | Why Chosen | Trade-off & Mitigation |
+| --- | --- | --- |
+| **Firebase BaaS + Firestore Security Rules** | Accelerates shipping real-time chat, social feeds, auth, media storage, and push notifications without maintaining a separate backend server. | Complex relational joins/aggregations are harder in NoSQL and reads are billed; mitigated with composite indexes (`firestore.indexes.json`) and strict access rules (`firestore.rules`). |
+| **`Provider` state management** | Lightweight, official Flutter-recommended boilerplate that keeps screen logic readable for small-to-medium apps. | Scales less rigidly than Bloc/Riverpod for very large enterprise teams; kept maintainable by organizing screens and providers cleanly. |
+| **Firebase App Check + `cached_network_image`** | Protects Firebase quotas from unauthorized client abuse and cuts mobile data/scroll jank on image-heavy news feeds. | Adds small initial setup overhead (debug/release tokens); pays off in production stability and cost control. |
